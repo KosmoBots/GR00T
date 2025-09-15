@@ -1,0 +1,56 @@
+{
+  "os":  "Linux-5.15.0-139-generic-x86_64-with-glibc2.31",
+  "python":  "3.10.18",
+  "startedAt":  "2025-09-12T12:17:35.773425Z",
+  "args":  [
+    "--dataset-path",
+    "./my_data/g1_PickNPlace",
+    "--data-config",
+    "unitree_g1",
+    "--num-gpus",
+    "1",
+    "--batch-size",
+    "16",
+    "--max-steps",
+    "10000",
+    "--output-dir",
+    "/home/lab/checkpoints/my_g1_picknplace_finetune"
+  ],
+  "program":  "/home/lab/wy/Isaac-GR00T/scripts/gr00t_finetune.py",
+  "codePath":  "scripts/gr00t_finetune.py",
+  "git":  {
+    "remote":  "https://github.com/MrBrownbao/Isaac-GR00T.git",
+    "commit":  "ae7d46f02cdca5d9c80efc446fe41fe2b58e94c7"
+  },
+  "root":  "/home/lab/wy/Isaac-GR00T",
+  "host":  "lab-ThinkStation-P350",
+  "username":  "lab",
+  "executable":  "/home/lab/miniconda3/envs/gr00t/bin/python",
+  "codePathLocal":  "scripts/gr00t_finetune.py",
+  "cpu_count":  8,
+  "cpu_count_logical":  16,
+  "gpu":  "[NVIDIA RTX A5000]",
+  "gpu_count":  1,
+  "disk":  {
+    "/":  {
+      "total":  "502392610816",
+      "used":  "379485827072"
+    }
+  },
+  "memory":  {
+    "total":  "134660587520"
+  },
+  "cpu":  {
+    "count":  8,
+    "countLogical":  16
+  },
+  "gpu_nvidia":  [
+    {
+      "name":  "NVIDIA RTX A5000",
+      "memoryTotal":  "25757220864",
+      "cudaCores":  8192,
+      "architecture":  "Ampere"
+    }
+  ],
+  "cudaVersion":  "12.8"
+}

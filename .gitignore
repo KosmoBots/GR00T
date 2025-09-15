@@ -1,0 +1,18 @@
+# 忽略 my_data 下所有文件
+my_data/*
+
+# 保留 my_data 文件夹本身
+!my_data/.gitkeep
+
+# 建议顺便忽略一些常见无用文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+*.log
+.vscode/
+.idea/
+.DS_Store
+
