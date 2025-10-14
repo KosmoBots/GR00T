@@ -57,19 +57,19 @@ from gr00t.model.policy import Gr00tPolicy
 class ArgsConfig:
     """Command line arguments for the inference service."""
 
-    model_path: str = "nvidia/GR00T-N1.5-3B"
+    model_path: str = "/mnt/data/gr00t_sj_output/"
     """Path to the model checkpoint directory."""
 
-    embodiment_tag: Literal[tuple(EMBODIMENT_TAG_MAPPING.keys())] = "gr1"
+    embodiment_tag: Literal[tuple(EMBODIMENT_TAG_MAPPING.keys())] = "new_embodiment"
     """The embodiment tag for the model."""
 
-    data_config: Literal[tuple(DATA_CONFIG_MAP.keys())] = "fourier_gr1_arms_waist"
+    data_config: Literal[tuple(DATA_CONFIG_MAP.keys())] = "unitree_g1_inspire"
     """The name of the data config to use."""
 
-    port: int = 5555
+    port: int = 6666
     """The port number for the server."""
 
-    host: str = "localhost"
+    host: str = "0.0.0.0"
     """The host address for the server."""
 
     server: bool = False
@@ -189,13 +189,12 @@ def main(args: ArgsConfig):
         # - action: action.right_hand: (16, 6)
         # - action: action.waist: (16, 3)
         obs = {
-            "video.ego_view": np.random.randint(0, 256, (1, 256, 256, 3), dtype=np.uint8),
+            "video.ego_view": np.random.randint(0, 256, (1, 480, 640, 3), dtype=np.uint8),
             "state.left_arm": np.random.rand(1, 7),
             "state.right_arm": np.random.rand(1, 7),
             "state.left_hand": np.random.rand(1, 6),
             "state.right_hand": np.random.rand(1, 6),
-            "state.waist": np.random.rand(1, 3),
-            "annotation.human.action.task_description": ["do your thing!"],
+            "annotation.human.action.task_description": ["Place the red square into the white box."],
         }
 
         if args.http_server:
@@ -205,6 +204,7 @@ def main(args: ArgsConfig):
 
         for key, value in action.items():
             print(f"Action: {key}: {value.shape}")
+            print(f"Action: {value}")
     else:
         raise ValueError("Please specify either --server or --client")
 

@@ -16,7 +16,7 @@
 import os
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass,field
 from pathlib import Path
 from typing import List, Literal
 
@@ -38,20 +38,20 @@ class ArgsConfig:
     """Configuration for GR00T model fine-tuning."""
 
     # Dataset parameters
-    dataset_path: List[str]
+    dataset_path: List[str] = field(default_factory=lambda: ["/home/lab/wy/Isaac-GR00T/my_data/unitree_g1.PickNPlace"])
     """Path to the dataset directory or directories"""
 
-    output_dir: str = "/tmp/gr00t"
+    output_dir: str = "/mnt/data/gr00t/2"
     """Directory to save model checkpoints."""
 
-    data_config: Literal[tuple(DATA_CONFIG_MAP.keys())] = "fourier_gr1_arms_only"
+    data_config: Literal[tuple(DATA_CONFIG_MAP.keys())] = "unitree_g1_inspire"
     """Data configuration name from DATA_CONFIG_MAP, we assume all datasets have the same data config"""
 
     # Training parameters
     batch_size: int = 32
     """Batch size per GPU for training."""
 
-    max_steps: int = 10000
+    max_steps: int = 50000
     """Maximum number of training steps."""
 
     num_gpus: int = 1
@@ -73,7 +73,7 @@ class ArgsConfig:
     tune_projector: bool = True
     """Whether to fine-tune the projector."""
 
-    tune_diffusion_model: bool = True
+    tune_diffusion_model: bool = False
     """Whether to fine-tune the diffusion model."""
 
     resume: bool = False

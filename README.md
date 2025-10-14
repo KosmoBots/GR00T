@@ -365,3 +365,11 @@ For more details, see [CONTRIBUTING.md](CONTRIBUTING.md)
 # See the License for the specific language governing permissions and
 # limitations under the License.
 ```
+python scripts/inference_service.py \
+--server \
+--http-server \
+--model-path /mnt/data/gr00t/1 \
+--embodiment-tag new_embodiment \
+--data-config unitree_g1_inspire \
+--port 6666 \
+--host 0.0.0.0

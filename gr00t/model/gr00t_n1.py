@@ -77,14 +77,19 @@ class GR00T_N1_5(PreTrainedModel):
 
         super().__init__(config)
         self.local_model_path = local_model_path
-
+        # 视觉-语言主干网络 （Backbone）
         self.backbone = EagleBackbone(**config.backbone_cfg)
+        # 动作头（Action Head）
         action_head_cfg = FlowmatchingActionHeadConfig(**config.action_head_cfg)
         self.action_head = FlowmatchingActionHead(action_head_cfg)
-
+        # 动作预测的步长（Action Horizon）
         self.action_horizon = config.action_horizon
+        # 动作维度（Action Dimension）
         self.action_dim = config.action_dim
+        # 计算数据类型（Compute Dtype）
         self.compute_dtype = config.compute_dtype
+
+        
 
     def validate_inputs(self, inputs):
         # NOTE -- this should be handled internally by the model

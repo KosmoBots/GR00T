@@ -55,7 +55,7 @@ class ArgsConfig:
     modality_keys: List[str] = field(default_factory=lambda: ["right_arm", "left_arm"])
     """Modality keys to evaluate."""
 
-    data_config: Literal[tuple(DATA_CONFIG_MAP.keys())] = "fourier_gr1_arms_only"
+    data_config: Literal[tuple(DATA_CONFIG_MAP.keys())] = "unitree_g1_inspire"
     """Data config to use."""
 
     steps: int = 150
@@ -70,13 +70,13 @@ class ArgsConfig:
     video_backend: Literal["decord", "torchvision_av"] = "decord"
     """Video backend to use for various codec options. h264: decord or av: torchvision_av"""
 
-    dataset_path: str = "demo_data/robot_sim.PickNPlace/"
+    dataset_path: str = "/home/lab/wy/Isaac-GR00T/my_data/unitree_g1.PickNPlace_merged"
     """Path to the dataset."""
 
-    embodiment_tag: Literal[tuple(EMBODIMENT_TAG_MAPPING.keys())] = "gr1"
+    embodiment_tag: Literal[tuple(EMBODIMENT_TAG_MAPPING.keys())] = "new_embodiment"
     """Embodiment tag to use."""
 
-    model_path: str = None
+    model_path: str = "/mnt/data/gr00t_sj_output/"
     """Path to the model checkpoint."""
 
     denoising_steps: int = 4

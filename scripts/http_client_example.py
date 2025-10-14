@@ -7,7 +7,7 @@ import requests
 json_numpy.patch()
 
 obs = {
-    "video.rs_view": np.zeros((1, 256, 256, 3), dtype=np.uint8),  # 修复分辨率
+    "video.ego_view": np.zeros((1, 480, 640, 3), dtype=np.uint8),  # 修复分辨率
     "state.left_arm": np.random.rand(1, 7),
     "state.right_arm": np.random.rand(1, 7),
     "state.left_hand": np.random.rand(1, 6),
@@ -18,7 +18,7 @@ obs = {
 
 t = time.time()
 response = requests.post(
-    "http://localhost:8000/act",
+    "http://192.168.3.32:6666/act",
     # "http://159.223.171.199:44989/act",   # Bore tunnel
     json={"observation": obs},
 )

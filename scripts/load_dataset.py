@@ -47,10 +47,10 @@ def print_yellow(text: str) -> None:
 class ArgsConfig:
     """Configuration for loading the dataset."""
 
-    dataset_path: List[str] = field(default_factory=lambda: ["demo_data/robot_sim.PickNPlace"])
+    dataset_path: List[str] = field(default_factory=lambda: ["/home/lab/wy/Isaac-GR00T/my_data/unitree_g1.PickNPlace_merged"])
     """Path to the dataset."""
 
-    embodiment_tag: Literal[tuple(EMBODIMENT_TAG_MAPPING.keys())] = "gr1"
+    embodiment_tag: Literal[tuple(EMBODIMENT_TAG_MAPPING.keys())] = "new_embodiment"
     """Embodiment tag to use."""
 
     video_backend: Literal["decord", "torchvision_av"] = "decord"

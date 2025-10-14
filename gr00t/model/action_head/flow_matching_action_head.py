@@ -175,34 +175,40 @@ class FlowmatchingActionHead(nn.Module):
         self.hidden_size = config.hidden_size
         self.input_embedding_dim = config.input_embedding_dim
 
+        # 扩散模型
         self.model = DiT(**config.diffusion_model_cfg)
         self.action_dim = config.action_dim
         self.action_horizon = config.action_horizon
         self.num_inference_timesteps = config.num_inference_timesteps
 
+        # 状态编码器 - 将机器人状态转换为嵌入
         self.state_encoder = CategorySpecificMLP(
             num_categories=config.max_num_embodiments,
             input_dim=config.max_state_dim,
             hidden_dim=self.hidden_size,
             output_dim=self.input_embedding_dim,
         )
+        # 动作编码器 - 将动作转换为嵌入
         self.action_encoder = MultiEmbodimentActionEncoder(
             action_dim=config.action_dim,
             hidden_size=self.input_embedding_dim,
             num_embodiments=config.max_num_embodiments,
         )
+        # 动作解码器 - 将嵌入转换为动作
         self.action_decoder = CategorySpecificMLP(
             num_categories=config.max_num_embodiments,
             input_dim=self.hidden_size,
             hidden_dim=self.hidden_size,
             output_dim=self.action_dim,
         )
+        # 未来视觉-语言嵌入 - 用于未来的视觉-语言信息
         self.future_tokens = nn.Embedding(config.num_target_vision_tokens, self.input_embedding_dim)
         nn.init.normal_(self.future_tokens.weight, mean=0.0, std=0.02)
-
+        # 视觉-语言层归一化
         self.vlln = (
             nn.LayerNorm(config.backbone_embedding_dim) if config.use_vlln else nn.Identity()
         )
+        # 视觉-语言自注意力
         self.vl_self_attention = (
             SelfAttentionTransformer(**config.vl_self_attention_cfg)
             if config.use_vlln
@@ -210,9 +216,11 @@ class FlowmatchingActionHead(nn.Module):
         )
 
         if config.add_pos_embed:
+            # 位置嵌入 - 用于动作序列的位置编码
             self.position_embedding = nn.Embedding(config.max_seq_len, self.input_embedding_dim)
             nn.init.normal_(self.position_embedding.weight, mean=0.0, std=0.02)
 
+        # Beta分布 - 用于流匹配的时间采样
         self.beta_dist = Beta(config.noise_beta_alpha, config.noise_beta_beta)
         self.num_timestep_buckets = config.num_timestep_buckets
         self.config = config
@@ -272,12 +280,25 @@ class FlowmatchingActionHead(nn.Module):
         return backbone_output
 
     def forward(self, backbone_output: BatchFeature, action_input: BatchFeature) -> BatchFeature:
-        # Set frozen modules to eval
+        """
+        前向传播函数 - Flow Matching动作头的训练过程
+        
+        Args:
+            backbone_output: 主干网络输出的视觉-语言特征
+            action_input: 动作输入数据（包含状态、动作、掩码等）
+            
+        Returns:
+            BatchFeature: 包含损失值的输出
+        """
+        # 设置冻结模块为评估模式（确保dropout等行为正确）
         self.set_frozen_modules_to_eval_mode()
 
+        # 处理主干网络输出（层归一化和自注意力）
         backbone_output = self.process_backbone_output(backbone_output)
 
+        # 可选的批次扩展（用于数据增强）
         if self.config.expand_batch is not None:
+            # 扩展主干网络输出
             for k, v in backbone_output.items():
                 ndim = len(v.shape)
                 factors = [self.config.expand_batch]
@@ -287,6 +308,7 @@ class FlowmatchingActionHead(nn.Module):
                 expanded = v.repeat(*factors)
                 backbone_output[k] = expanded
 
+            # 扩展动作输入
             for k, v in action_input.items():
                 ndim = len(v.shape)
                 factors = [self.config.expand_batch]
@@ -296,55 +318,78 @@ class FlowmatchingActionHead(nn.Module):
                 expanded = v.repeat(*factors)
                 action_input[k] = expanded
 
-        # Get vision and language embeddings.
+        # 获取视觉-语言嵌入特征
         vl_embs = backbone_output.backbone_features
         device = vl_embs.device
 
-        # Get embodiment ID.
+        # 获取机器人躯体ID（用于多躯体支持）
         embodiment_id = action_input.embodiment_id
 
-        # Embed state.
+        # 编码机器人状态为嵌入向量
         state_features = self.state_encoder(action_input.state, embodiment_id)
 
-        # Embed noised action trajectory.
+        # === Flow Matching 核心训练过程 ===
+        # 获取真实动作序列
         actions = action_input.action
+        
+        # 生成与动作相同形状的随机噪声
         noise = torch.randn(actions.shape, device=actions.device, dtype=actions.dtype)
+        
+        # 从Beta分布采样时间步 t
         t = self.sample_time(actions.shape[0], device=actions.device, dtype=actions.dtype)
-        t = t[:, None, None]  # shape (B,1,1) for broadcast
+        t = t[:, None, None]  # 调整形状为 (B,1,1) 以便广播
 
-        noisy_trajectory = (1 - t) * noise + t * actions
-        velocity = actions - noise
+        # Flow Matching 核心公式：
+        # 1. 线性插值创建带噪声的轨迹
+        noisy_trajectory = (1 - t) * noise + t * actions  # t=0时全噪声，t=1时全动作
+        
+        # 2. 计算真实速度场（目标动作 - 噪声）
+        velocity = actions - noise  # 这是模型要学习预测的目标
 
-        # Convert (continuous) t -> discrete if needed
+        # 将连续时间步转换为离散时间步（DiT模型需要）
         t_discretized = (t[:, 0, 0] * self.num_timestep_buckets).long()
+        
+        # 编码带噪声的动作轨迹（包含时间信息）
         action_features = self.action_encoder(noisy_trajectory, t_discretized, embodiment_id)
 
-        # Maybe add position embedding.
+        # 可选：添加位置嵌入（为动作序列提供位置信息）
         if self.config.add_pos_embed:
             pos_ids = torch.arange(action_features.shape[1], dtype=torch.long, device=device)
             pos_embs = self.position_embedding(pos_ids).unsqueeze(0)
             action_features = action_features + pos_embs
 
-        # Join vision, language, state and action embedding along sequence dimension.
+        # 拼接所有特征：状态 + 未来标记 + 动作特征
         future_tokens = self.future_tokens.weight.unsqueeze(0).expand(vl_embs.shape[0], -1, -1)
         sa_embs = torch.cat((state_features, future_tokens, action_features), dim=1)
 
+        # 获取注意力掩码
         vl_attn_mask = backbone_output.backbone_attention_mask
 
+        # === DiT扩散变换器前向传播 ===
+        # 通过DiT模型处理拼接后的特征
         model_output = self.model(
-            hidden_states=sa_embs,
-            encoder_hidden_states=vl_embs,
-            encoder_attention_mask=vl_attn_mask,
-            timestep=t_discretized,
-            return_all_hidden_states=False,  # NOTE (YL): not using flare now
+            hidden_states=sa_embs,                    # 状态+未来+动作特征
+            encoder_hidden_states=vl_embs,            # 视觉-语言特征
+            encoder_attention_mask=vl_attn_mask,      # 注意力掩码
+            timestep=t_discretized,                   # 时间步条件
+            return_all_hidden_states=False,           # 不返回所有隐藏状态
         )
+        
+        # 解码DiT输出为动作预测
         pred = self.action_decoder(model_output, embodiment_id)
-        pred_actions = pred[:, -actions.shape[1] :]
+        pred_actions = pred[:, -actions.shape[1] :]  # 取最后N个时间步的动作
 
-        # Slice out only the action portion of pred and target.
+        # === 损失计算 ===
+        # 获取动作掩码（处理变长序列）
         action_mask = action_input.action_mask
+        
+        # 计算MSE损失：预测动作 vs 真实速度场
         loss = F.mse_loss(pred_actions, velocity, reduction="none") * action_mask
+        
+        # 归一化损失（除以有效动作数量）
         loss = loss.sum() / action_mask.sum()
+        
+        # 返回损失结果
         output_dict = {
             "loss": loss,
         }

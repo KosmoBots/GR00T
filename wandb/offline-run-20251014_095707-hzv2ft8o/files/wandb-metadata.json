@@ -1,0 +1,42 @@
+{
+  "os":  "Linux-5.15.0-139-generic-x86_64-with-glibc2.31",
+  "python":  "3.10.18",
+  "startedAt":  "2025-10-14T01:57:07.039834Z",
+  "program":  "/home/lab/wy/Isaac-GR00T/scripts/gr00t_finetune.py",
+  "codePath":  "scripts/gr00t_finetune.py",
+  "git":  {
+    "remote":  "https://github.com/KosmoBots/GR00T.git",
+    "commit":  "c19c315442e6a107d8c0e0dea3ab80d3b381d440"
+  },
+  "root":  "/home/lab/wy/Isaac-GR00T",
+  "host":  "lab-ThinkStation-P350",
+  "username":  "lab",
+  "executable":  "/home/lab/miniconda3/envs/gr00t/bin/python",
+  "codePathLocal":  "scripts/gr00t_finetune.py",
+  "cpu_count":  8,
+  "cpu_count_logical":  16,
+  "gpu":  "[NVIDIA RTX A5000]",
+  "gpu_count":  1,
+  "disk":  {
+    "/":  {
+      "total":  "502392610816",
+      "used":  "378786590720"
+    }
+  },
+  "memory":  {
+    "total":  "134660579328"
+  },
+  "cpu":  {
+    "count":  8,
+    "countLogical":  16
+  },
+  "gpu_nvidia":  [
+    {
+      "name":  "NVIDIA RTX A5000",
+      "memoryTotal":  "25757220864",
+      "cudaCores":  8192,
+      "architecture":  "Ampere"
+    }
+  ],
+  "cudaVersion":  "12.8"
+}

@@ -875,6 +875,112 @@ class AgibotGenie1DataConfig:
         ]
 
         return ComposedModalityTransform(transforms=transforms)
+class UnitreeG1InspireDataConfig(BaseDataConfig):
+    """Unitree G1 + 因时（Inspire）灵巧手数据配置 - 仅手臂和手部"""
+    
+    video_keys = [
+        "video.ego_view"
+    ]
+    
+    state_keys = [
+        "state.left_arm",
+        "state.left_hand",
+        "state.right_arm",
+        "state.right_hand"
+    ]
+    
+    action_keys = [
+        "action.left_arm",
+        "action.left_hand",
+        "action.right_arm",
+        "action.right_hand"
+    ]
+    
+    language_keys = ["annotation.human.action.task_description"]
+    observation_indices = [0]
+    action_indices = list(range(16))  # 16步动作序列
+
+    def modality_config(self) -> dict[str, ModalityConfig]:
+        video_modality = ModalityConfig(
+            delta_indices=self.observation_indices,
+            modality_keys=self.video_keys,
+        )
+
+        state_modality = ModalityConfig(
+            delta_indices=self.observation_indices,
+            modality_keys=self.state_keys,
+        )
+
+        action_modality = ModalityConfig(
+            delta_indices=self.action_indices,
+            modality_keys=self.action_keys,
+        )
+
+        language_modality = ModalityConfig(
+            delta_indices=self.observation_indices,
+            modality_keys=self.language_keys,
+        )
+
+        modality_configs = {
+            "video": video_modality,
+            "state": state_modality,
+            "action": action_modality,
+            "language": language_modality,
+        }
+
+        return modality_configs
+    def transform(self) -> ModalityTransform:
+        """定义数据变换流程"""
+        transforms = [
+            # 视频变换
+            VideoToTensor(apply_to=self.video_keys),
+            VideoCrop(apply_to=self.video_keys, scale=0.95),
+            VideoResize(
+                apply_to=self.video_keys, 
+                height=224, 
+                width=224, 
+                interpolation="linear"
+            ),
+            VideoColorJitter(
+                apply_to=self.video_keys,
+                brightness=0.3,
+                contrast=0.4,
+                saturation=0.5,
+                hue=0.08,
+            ),
+            VideoToNumpy(apply_to=self.video_keys),
+            
+            # 状态变换
+            StateActionToTensor(apply_to=self.state_keys),
+            StateActionTransform(
+                apply_to=self.state_keys,
+                normalization_modes={key: "min_max" for key in self.state_keys},
+            ),
+            
+            # 动作变换
+            StateActionToTensor(apply_to=self.action_keys),
+            StateActionTransform(
+                apply_to=self.action_keys,
+                normalization_modes={key: "min_max" for key in self.action_keys},
+            ),
+            
+            # 连接变换
+            ConcatTransform(
+                video_concat_order=self.video_keys,
+                state_concat_order=self.state_keys,
+                action_concat_order=self.action_keys,
+            ),
+            
+            # GR00T特定变换
+            GR00TTransform(
+                state_horizon=len(self.observation_indices),
+                action_horizon=len(self.action_indices),
+                max_state_dim=64,  # 状态维度
+                max_action_dim=32,  # 动作维度 (26个关节: 左臂7+左手6+右臂7+右手6)
+            ),
+        ]
+        
+        return ComposedModalityTransform(transforms=transforms)
 
 
 ###########################################################################################
@@ -892,4 +998,5 @@ DATA_CONFIG_MAP = {
     "unitree_g1_full_body": UnitreeG1FullBodyDataConfig(),
     "oxe_droid": OxeDroidDataConfig(),
     "agibot_genie1": AgibotGenie1DataConfig(),
+    "unitree_g1_inspire": UnitreeG1InspireDataConfig(),
 }
